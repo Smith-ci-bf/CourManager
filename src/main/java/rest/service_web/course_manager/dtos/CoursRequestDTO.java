@@ -10,7 +10,7 @@ public record CoursRequestDTO(
 
                 @NotBlank(message = "Le nom de l'enseignant est obligatoire") String enseignant,
 
-                @NotNull(message = "Le volume horaire est obligatoire") @Min(value = 0, message = "La quantité doit être un entier positive") Integer volumeHoraire,
+                @NotNull(message = "Le volume horaire est obligatoire") @Min(value = 1, message = "La quantité doit être un entier  supérieur à zéro (0)") Integer volumeHoraire,
 
                 Boolean actif
 

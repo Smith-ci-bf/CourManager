@@ -93,7 +93,26 @@ public class CoursService {
 
     /**
      * ==================================================================================================
-     * READ ALL : Récupération de tous les cours
+     * READ ALL : Récupération de tous les cours simplement sans filtrage
+     */
+    @Transactional(readOnly = true)
+    public List<CoursResponseDTO> getAllCours() {
+
+        List<Cours> cours = coursRepository.findAll();
+
+        if (cours.isEmpty()) {
+            throw new EntityNotFoundException(
+                    "Aucun cours n'est disponible pour le moment. SORY");
+        }
+
+        return cours.stream()
+                .map(CoursMapper::toResponse)
+                .toList();
+    }
+
+    /**
+     * ==================================================================================================
+     * READ ALL : Récupération de tous les cours avec filtrage
      */
     @Transactional(readOnly = true)
     public List<CoursResponseDTO> getAllCours(String sortBy) {
@@ -112,7 +131,10 @@ public class CoursService {
                 .toList();
     }
 
-
+    /**
+     * ==================================================================================================
+     * READ BY PAGE: Récupération par pargination
+     */
     @Transactional(readOnly = true)
     public Page<CoursResponseDTO> getAllCoursByPage(Pageable pageable) {
 
@@ -200,34 +222,37 @@ public class CoursService {
      * UPDATE : Modification d'un cours partielement
      */
 
-    public CoursResponseDTO patchCours(Long id, CoursRequestDTO request) {
-        //Vérifier si le cours existe
+   @Transactional
+public CoursResponseDTO patchCours(Long id, CoursRequestDTO request) {
 
-        Cours cours = coursRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException(COURS_NOT_FOUND_MESSAGE + id));
+    Cours cours = coursRepository.findById(id)
+            .orElseThrow(() -> new EntityNotFoundException(COURS_NOT_FOUND_MESSAGE + id));
 
-                //Modification du titre du cour
-                if (request.titre() != null && coursRepository.existsByTitreIgnoreCase(request.titre())) {
-
-                    throw new IllegalArgumentException(
-                                request.titre() + " : Ce titre existe déjà");
-                    
-                }
+    if (request.titre() != null && !request.titre().equalsIgnoreCase(cours.getTitre())) {
+        if (coursRepository.existsByTitreIgnoreCase(request.titre())) {
+            throw new IllegalArgumentException(request.titre() + " : Ce titre existe déjà");
+        }
         cours.setTitre(request.titre());
-
-        //Modification de l'enseignant
-        if (request.enseignant() != null) {
-            cours.setEnseignant(request.enseignant());
-        }
-            //Modification du status
-        if(request.actif() != null){
-            cours.setActif(request.actif());
-        }
-        
-        //On retourne le cours midifié
-        return CoursMapper.toResponse(cours);
     }
-    
+
+    if (request.enseignant() != null) {
+        cours.setEnseignant(request.enseignant());
+    }
+
+    if (request.volumeHoraire() != null) {
+        if (request.volumeHoraire() < 0) {
+            throw new IllegalArgumentException("Le volume horaire doit être un entier positif");
+        }
+        cours.setVolumeHoraire(request.volumeHoraire());
+    }
+
+    if (request.actif() != null) {
+        cours.setActif(request.actif());
+    }
+
+    return CoursMapper.toResponse(coursRepository.save(cours));
+}
+
     /**
      * DELETE : Suppression d'un cours
      */

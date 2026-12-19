@@ -11,7 +11,6 @@ public class CoursMapper {
 
     // Pour évité l'intanciation d(un mapper)
     private CoursMapper() {
-        throw new IllegalStateException("Utility class");
     }
 
     // Entity vers Response DTO

@@ -4,6 +4,10 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +17,8 @@ import rest.service_web.course_manager.dtos.CoursResponseDTO;
 import rest.service_web.course_manager.services.CoursService;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/cours")
@@ -55,13 +61,26 @@ public class CoursController {
 
         /**
          * ==================================================================================================
+         * READ ALL : Récupération de tous les cours simplement
+         * GET /cours
+         */
+        @GetMapping
+        public ResponseEntity<List<CoursResponseDTO>> getAllCours() {
+
+                List<CoursResponseDTO> cours = coursService.getAllCours();
+
+                return ResponseEntity.ok(cours);
+        }
+
+        /**
+         * ==================================================================================================
          * READ ALL : Récupération de tous les cours par tri
          * Le paramètre de tri par defaut est le "tirte"
          * GET /cours
          */
-        @GetMapping
+        @GetMapping("/search")
         public ResponseEntity<List<CoursResponseDTO>> getAllCours(
-                        @RequestParam(defaultValue = "titre") String sortBy) {
+                        @Valid @RequestParam(defaultValue = "titre") String sortBy) {
 
                 List<CoursResponseDTO> cours = coursService.getAllCours(sortBy);
 
@@ -109,6 +128,23 @@ public class CoursController {
 
         /**
          * ==================================================================================================
+         * READ BY ENSEIGNANT : Récupération des cours par pagination
+         * GET /cours/enseignant/
+         */
+        @GetMapping("/page")
+        public ResponseEntity<Page<CoursResponseDTO>> getAllCOursBayPage(
+                        @PageableDefault(
+                                page = 0, 
+                                size = 10,
+                                sort = "titre", 
+                                direction = Sort.Direction.ASC
+                        ) Pageable pageable) {
+                Page<CoursResponseDTO> couPage = coursService.getAllCoursByPage(pageable);
+                return ResponseEntity.ok(couPage);
+        }
+
+        /**
+         * ==================================================================================================
          * UPDATE : Modification d'un cours
          * PUT /cours/{id}
          */
@@ -120,18 +156,17 @@ public class CoursController {
                 return ResponseEntity.ok(
                                 coursService.updateCours(id, request));
         }
-
-
+        
         /**
          * ==================================================================================================
          * PARIEL UPDATE : Modification d'un cours partielement
          * PATCH /cours/{id}
          */
-        @PatchMapping("/{id}")
-        public  ResponseEntity<CoursResponseDTO> patchCours(@PathVariable Long id, 
-                        @Valid @RequestBody CoursRequestDTO request) {
-                return ResponseEntity.ok(coursService.patchCours(id, request));
-                                }
+       @PatchMapping("/{id}")
+public ResponseEntity<CoursResponseDTO> patchCours(@PathVariable Long id,
+                @RequestBody CoursRequestDTO request) {
+        return ResponseEntity.ok(coursService.patchCours(id, request));
+}
         /**
          * ==================================================================================================
          * DELETE : Suppression d'un cours
